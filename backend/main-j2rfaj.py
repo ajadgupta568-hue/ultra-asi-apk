@@ -1534,6 +1534,18 @@ async def execution_page():
     return HTMLResponse(EXECUTION_HTML)
 
 
+# Phase 16.8: Multi-Agent Intelligence Router
+try:
+    import sys as _sys
+    _root = str(Path(__file__).resolve().parent.parent)
+    if _root not in _sys.path:
+        _sys.path.insert(0, _root)
+    from ultra_asi.agents.multi_agent import router as multi_agent_16_8_router
+    app.include_router(multi_agent_16_8_router)
+except Exception:
+    pass
+
+
 if __name__ == "__main__":
     import uvicorn
 
