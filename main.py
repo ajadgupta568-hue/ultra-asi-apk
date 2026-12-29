@@ -68,3 +68,8 @@ if "/api/voice/status" not in existing_paths:
     app.include_router(voice_vision_v1_2_2_router)
 if "/api/security/status" not in existing_paths:
     app.include_router(security_v1_2_2_router)
+
+from ultra_asi.multimodal import router as multimodal_v1_2_3_router
+
+if "/api/multimodal/status" not in existing_paths:
+    app.include_router(multimodal_v1_2_3_router)
