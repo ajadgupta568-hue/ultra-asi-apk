@@ -1,4 +1,4 @@
-"""ULTRA ASI v1.2.1 — Authenticated Security, Backup & Memory FastAPI Router.
+"""ULTRA ASI v1.2.2 — Authenticated Security, Backup, Providers & Memory Router.
 
 Wires `ultra_asi/security.py`, `ultra_asi/backup.py`, and `ULTRA_ASI` SQLite
 MemoryManager into the production `main:app` with fail-closed auth.
@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from . import backup, security
 
-router = APIRouter(tags=["ULTRA ASI v1.2.1 Security & Backup"])
+router = APIRouter(tags=["ULTRA ASI v1.2.2 Security & Backup"])
 
 _MAX_PATH_LEN = 180
 _BACKUP_ROOT = Path(os.getenv("ULTRA_BACKUP_DIR", "backups")).resolve()
@@ -90,6 +90,16 @@ def security_status(_: bool = Depends(require_owner)):
     }
 
 
+@router.get("/api/security/providers")
+def provider_status(_: bool = Depends(require_owner)):
+    """Honest AI provider configuration status without exposing any secret values."""
+    return {
+        "gemini": "CONFIGURED" if os.getenv("GEMINI_API_KEY") else "NOT CONFIGURED",
+        "openai": "CONFIGURED" if os.getenv("OPENAI_API_KEY") else "NOT CONFIGURED",
+        "local_ai": "CONFIGURED" if os.getenv("LOCAL_AI_MODEL") else "NOT CONFIGURED",
+    }
+
+
 @router.post("/api/security/emergency-stop")
 def security_set_stop(req: StopRequest, _: bool = Depends(require_owner)):
     return security.set_emergency_stop(req.enabled)
@@ -100,6 +110,7 @@ def security_audit_logs(limit: int = 50, _: bool = Depends(require_owner)):
     return {"logs": security.list_audit_logs(limit)}
 
 
+@router.get("/api/backup/export")
 @router.post("/api/backup/export")
 def backup_export(_: bool = Depends(require_owner)):
     res = backup.create_backup(list(_ALLOWED_DBS.values()), backup_root=_BACKUP_ROOT)
