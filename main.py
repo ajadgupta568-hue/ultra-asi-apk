@@ -1,7 +1,9 @@
-"""ULTRA ASI — Clean FastAPI entry point (main:app).
+"""ULTRA ASI — Clean Production FastAPI Entry Point (main:app).
 
-Loads the standalone FastAPI app from backend/main-j2rfaj.py (avoiding the
-hyphenated module name issue with `uvicorn main-j2rfaj:app`).
+Loads the standalone FastAPI app from backend/main-j2rfaj.py and wires:
+  - GET /health compatibility alias (preserving GET /api/health)
+  - ultra_asi/voice_vision.py (/api/voice/status, /api/vision/status)
+  - ultra_asi/security_routes.py (security, Emergency STOP, audit logs, backup/restore, memory)
 """
 
 from __future__ import annotations
@@ -24,3 +26,19 @@ sys.modules["ultra_asi_main_backend"] = module
 spec.loader.exec_module(module)
 
 app = module.app
+
+# Compatibility alias: GET /health alongside existing GET /api/health
+existing_paths = {getattr(r, "path", "") for r in app.routes}
+if "/health" not in existing_paths:
+    @app.get("/health", tags=["Health"])
+    async def health_alias():
+        return {"status": "ok", "service": "ULTRA ASI", "version": "1.2.1"}
+
+# Register v1.2.1 routers cleanly without duplicating existing prefixes
+from ultra_asi.security_routes import router as security_v1_2_1_router
+from ultra_asi.voice_vision import router as voice_vision_v1_2_1_router
+
+if "/api/voice/status" not in existing_paths:
+    app.include_router(voice_vision_v1_2_1_router)
+if "/api/security/status" not in existing_paths:
+    app.include_router(security_v1_2_1_router)
