@@ -73,3 +73,8 @@ from ultra_asi.multimodal import router as multimodal_v1_2_3_router
 
 if "/api/multimodal/status" not in existing_paths:
     app.include_router(multimodal_v1_2_3_router)
+
+from ultra_asi.dashboard_ui import router as dashboard_ui_router
+
+if "/dashboard" not in existing_paths:
+    app.include_router(dashboard_ui_router)
