@@ -83,3 +83,16 @@ from ultra_asi.ai_routes import router as ai_v1_2_4_router
 
 if "/api/ai/diagnostics" not in existing_paths:
     app.include_router(ai_v1_2_4_router)
+
+
+from fastapi.responses import RedirectResponse, Response
+
+if "/" not in existing_paths:
+    @app.get("/", include_in_schema=False)
+    async def root_redirect():
+        return RedirectResponse(url="/api/dashboard")
+
+if "/favicon.ico" not in existing_paths:
+    @app.get("/favicon.ico", include_in_schema=False)
+    async def favicon_no_content():
+        return Response(status_code=204)
