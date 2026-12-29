@@ -90,3 +90,35 @@ def test_phase_16_8_multi_agent_offline(tmp_path: Path, monkeypatch):
     assert res["execution_mode"] == "OFFLINE"
     assert res["verification"]["passed"] is True
     assert len(res["agents"]) == 3
+
+
+def test_v1_2_security_backup_and_voice_vision(tmp_path: Path):
+    from ultra_asi import backup, security, voice_vision
+
+    # Rate limiter
+    rl = security.RateLimiter(max_requests=2, window_seconds=60)
+    assert rl.allow("client1") is True
+    assert rl.allow("client1") is True
+    assert rl.allow("client1") is False
+
+    # Emergency STOP & audit secret redaction
+    sec_db = tmp_path / "sec.db"
+    security.init_security_db(sec_db)
+    assert security.is_emergency_stop_active(sec_db) is False
+    security.set_emergency_stop(True, sec_db)
+    assert security.is_emergency_stop_active(sec_db) is True
+    entry = security.record_audit("KEY_TEST", "token Bearer abcdefghijklmnop", db_path=sec_db)
+    assert "[REDACTED]" in entry["details"]
+    assert len(security.list_audit_logs(10, sec_db)) >= 2
+
+    # Backup & restore with pre-restore safety copy
+    bk = backup.create_backup([sec_db], backup_root=tmp_path / "bks")
+    assert bk["count"] == 1
+    restored = backup.restore_backup(Path(bk["backup_dir"]) / sec_db.name, sec_db)
+    assert restored["ok"] is True and restored["safety_backup"] is not None
+
+    # Voice & vision honest status
+    vs = voice_vision.voice_status()
+    assert "hi-IN" in vs["languages"] and vs["requires_mic_permission"] is True
+    vis = voice_vision.vision_status()
+    assert vis["max_image_mb"] == 8 and vis["requires_camera_or_file_permission"] is True
