@@ -1546,6 +1546,14 @@ except Exception:
     pass
 
 
+# System Health & Status Router (/api/system/status)
+try:
+    from ultra_asi.system_status import router as system_status_router
+    app.include_router(system_status_router)
+except Exception:
+    pass
+
+
 if __name__ == "__main__":
     import uvicorn
 
