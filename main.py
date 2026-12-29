@@ -78,3 +78,8 @@ from ultra_asi.dashboard_ui import router as dashboard_ui_router
 
 if "/dashboard" not in existing_paths:
     app.include_router(dashboard_ui_router)
+
+from ultra_asi.ai_routes import router as ai_v1_2_4_router
+
+if "/api/ai/diagnostics" not in existing_paths:
+    app.include_router(ai_v1_2_4_router)
